@@ -4,53 +4,36 @@ import matplotlib.pyplot as plt
 
 from maze import Maze
 
-SIZES = [10, 15, 20, 25, 30, 35, 40]
-REPEATS = 10
+sys.setrecursionlimit(3000)
 
+rozmiary = [10, 15, 20, 25, 30, 35, 40]
+ile_powtorzen = 5
 
-def run_benchmark():
-    sys.setrecursionlimit(3000)
-    results = []
+wierzcholki = []
+czasy = []
 
-    print(f"{'Rozmiar':<8} | {'V':>5} | {'Operacje':>9} | {'Czas [ms]':>9} | {'T(V)/V^2 [ns]':>13}")
-    print("-" * 56)
+print("Rozmiar | V | Operacje | Czas [ms] | Czas/V^2")
+for n in rozmiary:
+    v = n * n
+    m = Maze(0, 0, n, n, 10, 10, None, 10)
 
-    for side in SIZES:
-        v = side * side
-        m = Maze(0, 0, side, side, 10, 10, None, 10)
+    start = time.perf_counter()
+    for _ in range(ile_powtorzen):
         m.solve(stop_at_goal=False)
+    czas_ms = ((time.perf_counter() - start) / ile_powtorzen) * 1000
 
-        start = time.perf_counter()
-        for _ in range(REPEATS):
-            m.solve(stop_at_goal=False)
-        elapsed = (time.perf_counter() - start) / REPEATS
+    wierzcholki.append(v)
+    czasy.append(czas_ms)
+    print(f"{n}x{n} | {v} | {m.operacje} | {czas_ms:.2f} ms | {czas_ms / (v * v):.6f}")
 
-        ops = m.last_stats["matrix_checks"]
-        ms = elapsed * 1000
-        ratio = (elapsed * 1e9) / (v * v)
+c = czasy[-1] / (wierzcholki[-1] * wierzcholki[-1])
+krzywa_v2 = [c * v * v for v in wierzcholki]
 
-        results.append((v, ms))
-        size_name = f"{side}x{side}"
-        print(f"{size_name:<8} | {v:>5} | {ops:>9} | {ms:>9.2f} | {ratio:>13.2f}")
-
-    return results
-
-
-def draw_chart(results):
-    vs = [r[0] for r in results]
-    ts = [r[1] for r in results]
-    c = sum(ts) / sum(v * v for v in vs)
-    fit_ts = [c * v * v for v in vs]
-
-    plt.plot(vs, ts, "o-", label="Pomiar T(V)")
-    plt.plot(vs, fit_ts, "--", label="c*V^2")
-    plt.xlabel("Liczba wierzcholkow V")
-    plt.ylabel("Czas ms")
-    plt.grid(True)
-    plt.legend()
-    plt.show()
-
-
-if __name__ == "__main__":
-    data = run_benchmark()
-    draw_chart(data)
+plt.plot(wierzcholki, czasy, "o-", label="Zmierzony czas")
+plt.plot(wierzcholki, krzywa_v2, "--", label="c * V^2")
+plt.xlabel("Liczba wierzcholkow (V)")
+plt.ylabel("Czas [ms]")
+plt.title("Zlozonosc O(V^2) - Dijkstra")
+plt.legend()
+plt.grid(True)
+plt.show()

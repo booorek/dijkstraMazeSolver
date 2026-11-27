@@ -81,7 +81,7 @@ class Maze:
         self.cell_size_y = cell_size_y
         self.win = win
         self._cells = None
-        self.last_stats = None
+        self.operacje = 0
         self._create_cell()
         self._break_entrance_and_exit()
         self._break_walls_r(0, 0)
@@ -185,34 +185,33 @@ class Maze:
         return matrix
 
     def solve(self, stop_at_goal=True):
-        return self._solve_dijkstra(stop_at_goal=stop_at_goal)
+        return self._solve_dijkstra(stop_at_goal)
 
     def _solve_dijkstra(self, stop_at_goal=True):
-        num_vertices = self.num_cols * self.num_rows
-        if num_vertices == 0:
-            self.last_stats = {"vertices": 0, "visited": 0, "matrix_checks": 0}
+        n = self.num_cols * self.num_rows
+        self.operacje = 0
+        if n == 0:
             return False
 
         matrix = self._build_adjacency_matrix()
         start = 0
-        goal = num_vertices - 1
+        goal = n - 1
 
-        dist = [float("inf")] * num_vertices
-        parent = [None] * num_vertices
-        visited = [False] * num_vertices
+        # 1. Inicjalizacja (wagi w >= 0)
+        dist = [float("inf")] * n
+        parent = [None] * n
+        visited = [False] * n
 
         dist[start] = 0
         pq = [(0, start)]
-        visited_count = 0
-        matrix_checks = 0
 
+        # 2. Pętla główna
         while pq:
-            current_dist, u = heapq.heappop(pq)
+            d, u = heapq.heappop(pq)
 
             if visited[u]:
                 continue
             visited[u] = True
-            visited_count += 1
 
             ui, uj = self._to_coords(u)
             self._cells[ui][uj].visited = True
@@ -225,24 +224,17 @@ class Maze:
             if stop_at_goal and u == goal:
                 break
 
-            for v in range(num_vertices):
-                matrix_checks += 1
+            # Relaksacja krawędzi
+            for v in range(n):
+                self.operacje += 1
                 w = matrix[u][v]
-                if w is None:
+                if w is None or w < 0:
                     continue
-                if w < 0:
-                    raise ValueError("Algorytm Dijkstry wymaga nieujemnych wag krawędzi (w >= 0).")
 
                 if dist[u] + w < dist[v]:
                     dist[v] = dist[u] + w
                     parent[v] = u
                     heapq.heappush(pq, (dist[v], v))
-
-        self.last_stats = {
-            "vertices": num_vertices,
-            "visited": visited_count,
-            "matrix_checks": matrix_checks,
-        }
 
         if dist[goal] == float("inf"):
             return False
