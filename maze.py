@@ -189,7 +189,7 @@ class Maze:
 
     def _solve_dijkstra(self, stop_at_goal=True):
         n = self.num_cols * self.num_rows
-        self.operacje = 0
+        self.operations= 0
         if n == 0:
             return False
 
@@ -226,7 +226,7 @@ class Maze:
 
             # Relaksacja krawędzi
             for v in range(n):
-                self.operacje += 1
+                self.operations+= 1
                 w = matrix[u][v]
                 if w is None or w < 0:
                     continue
