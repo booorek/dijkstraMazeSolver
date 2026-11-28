@@ -81,7 +81,7 @@ class Maze:
         self.cell_size_y = cell_size_y
         self.win = win
         self._cells = None
-        self.operacje = 0
+        self.operations = 0
         self._create_cell()
         self._break_entrance_and_exit()
         self._break_walls_r(0, 0)
